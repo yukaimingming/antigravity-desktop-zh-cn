@@ -77,8 +77,9 @@ Antigravity Desktop Agent 的主界面由 `language_server.exe` 在本地端口�
 Antigravity Desktop Agent 使用 electron-updater（NSIS 安装器）升级，升级时会整体替换安装目录，`app.asar` 补丁会被覆盖，界面恢复英文。解决方案：
 
 1. **推荐：启用升级自动修复**（一次性操作）。运行 `enable-autorepair.bat` 注册计划任务，登录时 + 每 10 分钟检测一次：
+   - **全程静默运行**：任务通过 wscript 启动（GUI 子系统进程），配合隐藏窗口参数，**不会弹出任何 cmd 窗口**，不影响游戏等全屏使用；
+   - 已汉化 → 字节级快速预检命中即退出，几乎不占资源；
    - 检测到 app.asar 未汉化（升级所致）→ 自动重新打补丁并部署翻译层；
-   - 已汉化 → 静默跳过，几乎不占资源；
    - 修复日志见 `%APPDATA%\Antigravity\zh-cn\autorepair.log`。
 2. 未启用自动修复时，升级后手动重新运行 `install.bat` 即可。
 3. 若新版代码结构变化导致补丁锚点不匹配，脚本会明确报错，请更新本项目后重试。

@@ -28,8 +28,9 @@ $AsciiDir = Join-Path $env:APPDATA "Antigravity\zh-cn\autorepair"
 Write-Step "部署修复工具链到 ASCII 路径: $AsciiDir"
 New-Item -ItemType Directory -Path $AsciiDir -Force | Out-Null
 
-Copy-Item (Join-Path $ScriptDir "autorepair.ps1") (Join-Path $AsciiDir "autorepair.ps1") -Force
-Copy-Item (Join-Path $ScriptDir "patch.mjs")      (Join-Path $AsciiDir "patch.mjs") -Force
+Copy-Item (Join-Path $ScriptDir "autorepair.ps1")        (Join-Path $AsciiDir "autorepair.ps1") -Force
+Copy-Item (Join-Path $ScriptDir "patch.mjs")             (Join-Path $AsciiDir "patch.mjs") -Force
+Copy-Item (Join-Path $ScriptDir "autorepair-launch.vbs") (Join-Path $AsciiDir "autorepair-launch.vbs") -Force
 Copy-Item (Join-Path $ProjectRoot "resources\ui-zh-cn.js") (Join-Path $AsciiDir "ui-zh-cn.js") -Force
 
 # node_modules（patch.mjs 的依赖）
@@ -52,10 +53,13 @@ Write-Ok "工具链已部署。"
 $TaskName = "AntigravityZhCN_AutoRepair"
 $RepairScript = Join-Path $AsciiDir "autorepair.ps1"
 
-# 动作：后台隐藏运行 autorepair.ps1
-# 注意：本机 Task Scheduler 直接启动 powershell -File 会报 0x80070002，
-# 需用 cmd /c 包装（经验证可稳定运行）。
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$RepairScript`""
+# 动作：用 wscript 静默启动 autorepair-launch.vbs（内部以隐藏窗口运行 autorepair.ps1）
+# 注意：
+#   1. 本机 Task Scheduler 直接启动 powershell -File 会报 0x80070002，需间接启动；
+#   2. 不能用 cmd /c 包装 —— cmd 是控制台程序，每次运行会闪黑窗口；
+#   3. wscript 是 GUI 子系统进程，配合 VBS 的窗口参数 0，完全不会弹任何窗口。
+$vbsPath = Join-Path $AsciiDir "autorepair-launch.vbs"
+$action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$vbsPath`""
 
 # 触发：登录时 + 每 10 分钟重复（注意：LogonTrigger 需显式 -User，否则非管理员注册会被拒绝）
 $triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERNAME"

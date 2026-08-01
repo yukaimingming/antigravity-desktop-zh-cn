@@ -38,6 +38,16 @@ if (-not $ResourcesDir -or -not (Test-Path (Join-Path $ResourcesDir "app.asar"))
 $ResourcesDir = [System.IO.Path]::GetFullPath($ResourcesDir)
 $AsarPath = Join-Path $ResourcesDir "app.asar"
 
+# ---------------------------------------------------------------- 快速预检（无需启动 node）
+# app.asar 内容未压缩，汉化标记以明文存储，直接字节搜索即可判断是否已汉化。
+# 命中则本轮直接退出（近零开销，避免每次检测都启动 node）。
+try {
+    $marker = "// ===== [zh-cn]"
+    $bytes = [System.IO.File]::ReadAllBytes($AsarPath)
+    $text = [System.Text.Encoding]::UTF8.GetString($bytes)
+    if ($text.Contains($marker)) { exit 0 }
+} catch { }
+
 # ---------------------------------------------------------------- 检查依赖
 $node = Get-Command node -ErrorAction SilentlyContinue
 if (-not $node) { Log "未找到 Node.js，跳过（需要 Node.js 18+ 才能打补丁）。"; exit 0 }
@@ -53,7 +63,7 @@ if (-not (Test-Path (Join-Path $ScriptDir "node_modules\@electron\asar"))) {
     }
 }
 
-# ---------------------------------------------------------------- 检查补丁状态
+# ---------------------------------------------------------------- 权威校验（快速预检未命中时）
 node (Join-Path $ScriptDir "patch.mjs") verify $ResourcesDir $AsarPath | Out-Null
 if ($LASTEXITCODE -eq 0) {
     # 已汉化，无需处理
