@@ -220,7 +220,13 @@ async function apply(argv) {
     }
   }
 
-  if (!verifyApplied(asarPath)) {
+  // 打包后校验（Windows 杀软可能瞬时锁定新写入的 asar，加重试）
+  let verified = false;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    if (verifyApplied(asarPath)) { verified = true; break; }
+    await new Promise((r) => setTimeout(r, 600));
+  }
+  if (!verified) {
     throw new Error('打包后校验失败，请还原备份并检查');
   }
   log('✅ 汉化补丁已应用（app.asar）');

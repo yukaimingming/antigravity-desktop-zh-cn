@@ -20,6 +20,7 @@ Antigravity Desktop Agent 的主界面由 `language_server.exe` 在本地端口�
 - 只翻译界面文案：输入框、代码块、消息内容区自动跳过，**聊天记录、代码、对话标题等用户内容保持原样**。
 - 翻译词典独立存放在 `%APPDATA%\Antigravity\zh-cn\ui-zh-cn.js`，新增词条后重启应用即生效，无需重新打补丁。
 - 安装前自动备份原始 `app.asar` 到 `app.asar.zhcn-backup`，卸载时完整还原。
+- **可选：升级自动修复**——运行 `enable-autorepair.bat` 一次性注册计划任务（登录时 + 每 10 分钟检测），应用升级后自动重新打补丁，无需手动操作。
 - 补丁引擎带锚点匹配与 JS 语法校验，版本升级后重新运行安装脚本即可；若新版代码结构变化会明确报错提示。
 
 ## 适用环境
@@ -33,9 +34,10 @@ Antigravity Desktop Agent 的主界面由 `language_server.exe` 在本地端口�
 1. 退出 Antigravity Desktop Agent。
 2. 下载或克隆本项目。
 3. 双击 `install.bat`，脚本会自动完成：定位安装目录 → 关闭正在运行的 Antigravity → 备份原始 `app.asar` → 打补丁并回打包 → 部署翻译层 → 校验补丁状态。
-4. 重新启动 Antigravity Desktop Agent，即可看到中文界面。
+4. （推荐）双击 `enable-autorepair.bat` 注册升级自动修复：应用升级后会自动重新汉化，无需手动操作。
+5. 重新启动 Antigravity Desktop Agent，即可看到中文界面。
 
-如果需要还原英文原版，退出应用后双击 `uninstall.bat` 即可。
+如果需要还原英文原版，退出应用后双击 `uninstall.bat` 即可。取消升级自动修复可运行 `disable-autorepair.bat`。
 
 > 说明：补丁仅修改本地 `resources\app.asar` 与用户目录下的翻译层文件，不影响账号、数据与功能。
 
@@ -43,9 +45,12 @@ Antigravity Desktop Agent 的主界面由 `language_server.exe` 在本地端口�
 
 - `install.bat`：Windows 双击运行入口（安装）。
 - `uninstall.bat`：Windows 双击运行入口（还原）。
+- `enable-autorepair.bat` / `disable-autorepair.bat`：启用 / 停用"升级自动修复"计划任务。
 - `scripts/install.ps1`：安装流程脚本（关闭进程 / 备份 / 调补丁引擎 / 部署翻译层 / 校验）。
 - `scripts/uninstall.ps1`：还原流程脚本（从备份恢复 / 删除翻译层）。
 - `scripts/patch.mjs`：补丁引擎（备份 / 解包 / 字符串替换 / JS 语法校验 / 回打包 / 校验状态），支持 `apply` / `restore` / `verify` 三个子命令。
+- `scripts/autorepair.ps1`：自动修复脚本，由计划任务定时调用，检测到 app.asar 未汉化（升级所致）时自动重新打补丁，日志写入 `%APPDATA%\Antigravity\zh-cn\autorepair.log`。
+- `scripts/enable_autorepair.ps1`：把修复工具链复制到 ASCII 路径（`%APPDATA%\Antigravity\zh-cn\autorepair\`）并注册计划任务。
 - `resources/ui-zh-cn.js`：注入到页面中的翻译层（词典 `DICT` + 正则 `PATT` + MutationObserver）。
 
 ## 脚本会做什么
@@ -66,6 +71,17 @@ Antigravity Desktop Agent 的主界面由 `language_server.exe` 在本地端口�
 ## 卸载 / 恢复
 
 退出应用后双击 `uninstall.bat`：从备份还原 `app.asar` 并删除翻译层目录，完整恢复原始英文版本。
+
+## 关于应用升级
+
+Antigravity Desktop Agent 使用 electron-updater（NSIS 安装器）升级，升级时会整体替换安装目录，`app.asar` 补丁会被覆盖，界面恢复英文。解决方案：
+
+1. **推荐：启用升级自动修复**（一次性操作）。运行 `enable-autorepair.bat` 注册计划任务，登录时 + 每 10 分钟检测一次：
+   - 检测到 app.asar 未汉化（升级所致）→ 自动重新打补丁并部署翻译层；
+   - 已汉化 → 静默跳过，几乎不占资源；
+   - 修复日志见 `%APPDATA%\Antigravity\zh-cn\autorepair.log`。
+2. 未启用自动修复时，升级后手动重新运行 `install.bat` 即可。
+3. 若新版代码结构变化导致补丁锚点不匹配，脚本会明确报错，请更新本项目后重试。
 
 ## 免责声明
 
