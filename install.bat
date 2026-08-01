@@ -1,17 +1,18 @@
 @echo off
 chcp 65001 >nul
-title Antigravity Desktop Agent 中文汉化补丁 - 安装
+title Antigravity Desktop Agent Chinese Patch - Install
 echo.
-echo  ============================================================
-echo     Antigravity Desktop Agent 中文汉化补丁 - 安装
-echo  ============================================================
+echo ============================================================
+echo   Antigravity Desktop Agent Chinese (zh-CN) Patch
+echo   Install
+echo ============================================================
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\install.ps1"
 echo.
 if %errorlevel%==0 (
-    echo  安装完成。
+    echo Install completed.
 ) else (
-    echo  安装失败，请查看上方错误信息。
+    echo Install FAILED. Please check the messages above.
 )
 echo.
 pause
