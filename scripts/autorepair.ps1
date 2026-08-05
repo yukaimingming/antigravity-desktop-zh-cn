@@ -99,4 +99,22 @@ if (Test-Path $repoZhcn) {
     Copy-Item $repoZhcn $zhcnFile -Force
 }
 
-Log "✅ 自动补丁完成，重启 Antigravity 后即为中文界面。"
+Log "✅ 自动补丁完成。"
+
+# 若 Antigravity 正在运行：磁盘补丁已生效，但当前实例的主进程内存仍是旧代码，
+# 必须重启才生效 —— 弹出不抢焦点的托盘气球通知提示用户
+$appRunning = Get-Process -Name "Antigravity" -ErrorAction SilentlyContinue
+if ($appRunning) {
+    Log "提示：Antigravity 正在运行，重启应用后界面即为中文。"
+    try {
+        Add-Type -AssemblyName System.Windows.Forms | Out-Null
+        $tip = New-Object System.Windows.Forms.NotifyIcon
+        $tip.Icon = [System.Drawing.SystemIcons]::Information
+        $tip.Visible = $true
+        $tip.BalloonTipTitle = "Antigravity 汉化已自动恢复"
+        $tip.BalloonTipText = "检测到 Antigravity 已升级，汉化补丁已自动应用。请重启 Antigravity 即可恢复中文界面。"
+        $tip.ShowBalloonTip(12000)
+        Start-Sleep -Seconds 12
+        $tip.Dispose()
+    } catch { }
+}

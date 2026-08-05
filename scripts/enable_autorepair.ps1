@@ -61,9 +61,10 @@ $RepairScript = Join-Path $AsciiDir "autorepair.ps1"
 $vbsPath = Join-Path $AsciiDir "autorepair-launch.vbs"
 $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$vbsPath`""
 
-# 触发：登录时 + 每 10 分钟重复（注意：LogonTrigger 需显式 -User，否则非管理员注册会被拒绝）
+# 触发：登录时 + 每 3 分钟重复（检测足够频繁，升级后能较快自动恢复中文）
+# 注意：LogonTrigger 需显式 -User，否则非管理员注册会被拒绝
 $triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERNAME"
-$triggerRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 10)
+$triggerRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 3)
 
 # 设置：错过触发后尽快补跑
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew
